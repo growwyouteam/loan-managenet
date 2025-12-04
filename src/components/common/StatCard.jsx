@@ -1,57 +1,65 @@
 import { motion } from 'framer-motion'
 import { Card, CardContent } from '../ui/Card'
-import { TrendingUp, TrendingDown } from 'lucide-react'
 
-export default function StatCard({ title, value, icon: Icon, trend, trendValue, color = 'blue' }) {
+export default function StatCard({ title, value, icon: Icon, color = 'blue', onClick }) {
   const colors = {
-    blue: { bg: 'bg-gradient-to-br from-blue-500 to-blue-600', shadow: 'shadow-blue-500/30' },
-    green: { bg: 'bg-gradient-to-br from-green-500 to-green-600', shadow: 'shadow-green-500/30' },
-    red: { bg: 'bg-gradient-to-br from-red-500 to-red-600', shadow: 'shadow-red-500/30' },
-    yellow: { bg: 'bg-gradient-to-br from-yellow-500 to-yellow-600', shadow: 'shadow-yellow-500/30' },
-    purple: { bg: 'bg-gradient-to-br from-purple-500 to-purple-600', shadow: 'shadow-purple-500/30' },
-    orange: { bg: 'bg-gradient-to-br from-orange-500 to-orange-600', shadow: 'shadow-orange-500/30' },
+    blue: { 
+      textColor: 'text-blue-700 dark:text-blue-500',
+    },
+    green: { 
+      textColor: 'text-emerald-600 dark:text-emerald-400',
+    },
+    red: { 
+      textColor: 'text-rose-600 dark:text-rose-400',
+    },
+    yellow: { 
+      textColor: 'text-amber-600 dark:text-amber-400',
+    },
+    purple: { 
+      textColor: 'text-violet-600 dark:text-violet-400',
+    },
+    orange: { 
+      textColor: 'text-orange-600 dark:text-orange-400',
+    },
+    indigo: { 
+      textColor: 'text-indigo-700 dark:text-indigo-500',
+    },
+    emerald: { 
+      textColor: 'text-teal-600 dark:text-teal-400',
+    },
+    cyan: { 
+      textColor: 'text-sky-600 dark:text-sky-400',
+    },
   }
+
+  const colorConfig = colors[color] || colors.blue
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ scale: 1.02, y: -4 }}
-      transition={{ duration: 0.3 }}
+      whileHover={{ scale: 1.02, y: -8 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+      className="h-full cursor-pointer"
+      onClick={onClick}
     >
-      <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300">
-        <CardContent className="p-4 md:p-6">
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <p className="text-xs md:text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                {title}
-              </p>
-              <h3 className="text-2xl md:text-3xl font-bold mt-2 md:mt-3 bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text">
-                {value}
-              </h3>
-              {trend && (
-                <div className="flex items-center mt-2 md:mt-3">
-                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs md:text-sm font-semibold ${
-                    trend === 'up' 
-                      ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' 
-                      : 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                  }`}>
-                    {trend === 'up' ? (
-                      <TrendingUp className="h-3 w-3 md:h-4 md:w-4" />
-                    ) : (
-                      <TrendingDown className="h-3 w-3 md:h-4 md:w-4" />
-                    )}
-                    <span>{trendValue}</span>
-                  </div>
-                </div>
-              )}
-            </div>
+      <Card className="border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-md hover:shadow-lg transition-all duration-300 h-full transform hover:-translate-y-2">
+        <CardContent className="p-6 h-full flex flex-col">
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-widest opacity-75">
+              {title}
+            </p>
+            <h3 className="text-3xl md:text-4xl font-bold mt-3 text-gray-900 dark:text-white">
+              {value}
+            </h3>
+          </div>
+          <div className="mt-6 flex justify-end">
             <motion.div 
-              whileHover={{ rotate: 360 }}
-              transition={{ duration: 0.6 }}
-              className={`p-3 md:p-4 rounded-2xl ${colors[color].bg} ${colors[color].shadow} shadow-lg`}
+              whileHover={{ rotate: 12, scale: 1.15 }}
+              whileTap={{ scale: 0.95 }}
+              transition={{ duration: 0.3, type: 'spring', stiffness: 400 }}
             >
-              <Icon className="h-5 w-5 md:h-6 md:w-6 text-white" />
+              <Icon className={`h-8 w-8 ${colorConfig.textColor}`} strokeWidth={1.5} />
             </motion.div>
           </div>
         </CardContent>

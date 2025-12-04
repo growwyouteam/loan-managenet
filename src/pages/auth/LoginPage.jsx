@@ -37,13 +37,27 @@ export default function LoginPage() {
     setLoading(true)
     try {
       // Mock login - replace with actual API call
+      let userRole = 'admin'
+      let userName = 'Admin User'
+      
+      if (data.email.includes('shopkeeper')) {
+        userRole = 'shopkeeper'
+        userName = 'Shopkeeper User'
+      } else if (data.email.includes('verifier')) {
+        userRole = 'verifier'
+        userName = 'Loan Verifier'
+      } else if (data.email.includes('collections')) {
+        userRole = 'collections'
+        userName = 'Collections Officer'
+      }
+      
       const mockResponse = {
         success: true,
         user: {
           id: 1,
-          name: 'Admin User',
+          name: userName,
           email: data.email,
-          role: data.email.includes('shopkeeper') ? 'shopkeeper' : 'admin',
+          role: userRole,
         },
       }
 
@@ -64,6 +78,10 @@ export default function LoginPage() {
         // Navigate based on role
         if (mockResponse.user.role === 'shopkeeper') {
           navigate('/shopkeeper')
+        } else if (mockResponse.user.role === 'verifier') {
+          navigate('/verifier')
+        } else if (mockResponse.user.role === 'collections') {
+          navigate('/collections')
         } else {
           navigate('/admin')
         }
@@ -130,7 +148,12 @@ export default function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" loading={loading}>
+              <Button 
+                type="submit" 
+                variant="success"
+                className="w-full"
+                loading={loading}
+              >
                 Sign In
               </Button>
             </form>
@@ -139,6 +162,8 @@ export default function LoginPage() {
               <p className="font-semibold">Demo Credentials:</p>
               <p>Admin: admin@lms.com / admin123</p>
               <p>Shopkeeper: shopkeeper@lms.com / shop123</p>
+              <p>Loan Verifier: verifier@lms.com / verify123</p>
+              <p>Collections: collections@lms.com / collect123</p>
             </div>
           </CardContent>
         </Card>

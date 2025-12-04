@@ -1,10 +1,7 @@
 import { motion } from 'framer-motion'
-import { DollarSign, FileText, Users, TrendingUp, Clock, CheckCircle } from 'lucide-react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
-import StatCard from '../../components/common/StatCard'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
-import Button from '../../components/ui/Button'
-import Badge from '../../components/ui/Badge'
+import { useNavigate } from 'react-router-dom'
+import { DollarSign, FileText, Users, TrendingUp, Clock, CheckCircle, CalendarCheck, Clock3, CheckCircle2 } from 'lucide-react'
+import loanStore from '../../store/loanStore'
 
 const mockData = {
   totalLoans: 25,
@@ -13,6 +10,9 @@ const mockData = {
   availableCredit: 320000,
   commission: 12500,
   customers: 42,
+  monthlyEmiCollection: 125,
+  pendingEmis: 28,
+  collectedEmis: 97,
 }
 
 const collectionData = [
@@ -32,187 +32,102 @@ const recentLoans = [
 ]
 
 export default function ShopkeeperDashboard() {
+  const navigate = useNavigate()
+  const { loans } = loanStore()
+  
+  // Calculate real data from loans
+  const totalLoans = loans.length
+  const activeLoans = loans.filter(l => l.status === 'Active' || l.status === 'Overdue').length
+  const pendingLoans = loans.filter(l => l.status === 'Pending').length
+  const verifiedLoans = loans.filter(l => l.status === 'Verified').length
+  const approvedLoans = loans.filter(l => l.status === 'Approved').length
+  const completedLoans = loans.filter(l => l.status === 'Paid').length
+  const selfLoansCount = loans.filter(l => l.applicationMode === 'self').length
+  
+  // Calculate EMI stats
+  const totalEmisCollected = loans.reduce((sum, loan) => sum + (loan.emisPaid || 0), 0)
+  const totalEmisRemaining = loans.reduce((sum, loan) => sum + (loan.emisRemaining || 0), 0)
+  const totalCustomers = new Set(loans.map(l => l.clientAadharNumber)).size
+  
+  // Calculate collections
+  const todayCollections = loans.reduce((sum, loan) => {
+    const payments = loan.payments || []
+    const todayPayments = payments.filter(p => {
+      const paymentDate = new Date(p.paymentDate || p.date)
+      const today = new Date()
+      return paymentDate.toDateString() === today.toDateString()
+    })
+    return sum + todayPayments.reduce((s, p) => s + (p.amount || 0), 0)
+  }, 0)
+
+  // Icon card component - Clean & Minimal Design with Professional Colors
+  const IconCard = ({ icon: Icon, label, value, color = 'blue', onClick }) => {
+    const colorClasses = {
+      blue: 'text-blue-700 dark:text-blue-500',
+      green: 'text-emerald-600 dark:text-emerald-400',
+      purple: 'text-violet-600 dark:text-violet-400',
+      orange: 'text-orange-600 dark:text-orange-400',
+      red: 'text-rose-600 dark:text-rose-400',
+      emerald: 'text-teal-600 dark:text-teal-400',
+      indigo: 'text-indigo-700 dark:text-indigo-500',
+      cyan: 'text-sky-600 dark:text-sky-400',
+    }
+
+    const iconColor = colorClasses[color] || colorClasses.blue
+
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        whileHover={{ scale: 1.03, y: -4 }}
+        whileTap={{ scale: 0.98 }}
+        transition={{ duration: 0.3, type: 'spring', stiffness: 300 }}
+        onClick={onClick}
+        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 sm:p-5 md:p-6 text-center hover:shadow-md dark:hover:shadow-lg transition-all duration-300 cursor-pointer"
+      >
+        <div className="flex justify-center mb-3 sm:mb-4">
+          <motion.div 
+            whileHover={{ rotate: 12, scale: 1.15 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ duration: 0.3, type: 'spring', stiffness: 400 }}
+          >
+            <Icon className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 ${iconColor}`} strokeWidth={1.5} />
+          </motion.div>
+        </div>
+        <p className="text-[11px] sm:text-xs md:text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-1 opacity-80">{label}</p>
+        <p className="text-sm sm:text-lg md:text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
+      </motion.div>
+    )
+  }
+
   return (
-    <div className="space-y-4 md:space-y-6">
-      {/* Header - Mobile Optimized */}
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+    <div className="bg-gradient-to-br from-slate-50 via-white to-slate-50 px-2 sm:px-3 md:px-4 py-2 sm:py-2 md:py-3 min-h-screen flex flex-col">
+      {/* Header */}
+      <div className="mb-2 sm:mb-2 md:mb-3">
+        <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#25D366] mb-0.5">
           Dashboard
         </h1>
-        <p className="text-sm md:text-base text-muted-foreground mt-1">Welcome back! Here's your overview</p>
+        <p className="text-gray-500 text-[9px] sm:text-xs md:text-sm">Welcome back! Here's your overview</p>
       </div>
 
-      {/* Quick Actions - Mobile First */}
-      <div className="grid grid-cols-2 gap-3 md:hidden">
-        <Button className="h-14 text-sm font-semibold shadow-lg">
-          Apply Loan
-        </Button>
-        <Button variant="outline" className="h-14 text-sm font-semibold">
-          Collect Payment
-        </Button>
+      {/* Icon Grid - 2 columns, 4 rows to fit all 8 icons without scrolling */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 flex-1">
+        {/* Row 1 */}
+        <IconCard icon={DollarSign} label="Token Left" value="∞" color="emerald" onClick={() => {}} />
+        <IconCard icon={FileText} label="Total Loans" value={totalLoans} color="blue" onClick={() => navigate('/shopkeeper/loans')} />
+        
+        {/* Row 2 */}
+        <IconCard icon={CheckCircle} label="Active Loans" value={activeLoans} color="green" onClick={() => navigate('/shopkeeper/loans')} />
+        <IconCard icon={DollarSign} label="Completed Loans" value={completedLoans} color="cyan" onClick={() => navigate('/shopkeeper/loans')} />
+
+        {/* Row 3 */}
+        <IconCard icon={Users} label="Self Loans" value={selfLoansCount} color="green" onClick={() => navigate('/shopkeeper/loans')} />
+        <IconCard icon={CalendarCheck} label="EMIs Collected" value={totalEmisCollected} color="blue" onClick={() => navigate('/shopkeeper/collect-payment')} />
+        
+        {/* Row 4 */}
+        <IconCard icon={Clock3} label="EMIs Remaining" value={totalEmisRemaining} color="red" onClick={() => navigate('/shopkeeper/loans')} />
+        <IconCard icon={DollarSign} label="Today's Collections" value={`₹${todayCollections.toLocaleString()}`} color="green" onClick={() => navigate('/shopkeeper/collect-payment')} />
       </div>
-
-      {/* Desktop Quick Actions */}
-      <div className="hidden md:flex gap-2">
-        <Button>Apply for Loan</Button>
-        <Button variant="outline">Collect Payment</Button>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <StatCard
-          title="Total Loans"
-          value={mockData.totalLoans}
-          icon={FileText}
-          trend="up"
-          trendValue="+3"
-          color="blue"
-        />
-        <StatCard
-          title="Active Loans"
-          value={mockData.activeLoans}
-          icon={CheckCircle}
-          color="green"
-        />
-        <StatCard
-          title="Today's Collections"
-          value={`₹${(mockData.todayCollections / 1000).toFixed(0)}K`}
-          icon={DollarSign}
-          trend="up"
-          trendValue="+12%"
-          color="purple"
-        />
-        <StatCard
-          title="Available Credit"
-          value={`₹${(mockData.availableCredit / 1000).toFixed(0)}K`}
-          icon={TrendingUp}
-          color="orange"
-        />
-        <StatCard
-          title="Commission Earned"
-          value={`₹${(mockData.commission / 1000).toFixed(1)}K`}
-          icon={DollarSign}
-          trend="up"
-          trendValue="+8%"
-          color="green"
-        />
-        <StatCard
-          title="Total Customers"
-          value={mockData.customers}
-          icon={Users}
-          color="blue"
-        />
-      </div>
-
-      {/* Charts and Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Collections Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-        >
-          <Card>
-            <CardHeader>
-              <CardTitle>Collections (Last 7 Days)</CardTitle>
-              <CardDescription>Daily collection trends</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={collectionData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="amount" stroke="#10b981" strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Recent Loans */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Loans</CardTitle>
-              <CardDescription>Latest loan applications</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {recentLoans.map((loan) => (
-                  <div
-                    key={loan.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent transition-colors"
-                  >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium">{loan.id}</p>
-                        <Badge
-                          variant={
-                            loan.status === 'active'
-                              ? 'success'
-                              : loan.status === 'overdue'
-                              ? 'destructive'
-                              : 'warning'
-                          }
-                        >
-                          {loan.status}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground mt-1">{loan.customer}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold">₹{loan.amount.toLocaleString()}</p>
-                      {loan.dueDate && (
-                        <p className="text-sm text-muted-foreground">Due: {loan.dueDate}</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-
-      {/* Quick Actions */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Frequently used actions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Button variant="outline" className="h-20 flex-col">
-                <FileText className="h-6 w-6 mb-2" />
-                New Loan
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <DollarSign className="h-6 w-6 mb-2" />
-                Collect Payment
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <Users className="h-6 w-6 mb-2" />
-                Add Customer
-              </Button>
-              <Button variant="outline" className="h-20 flex-col">
-                <Clock className="h-6 w-6 mb-2" />
-                View Due Today
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
     </div>
   )
 }

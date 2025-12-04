@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Edit, Trash2, Mail } from 'lucide-react'
+import { Plus, Edit, Trash2 } from 'lucide-react'
 import { toast } from 'react-toastify'
 import Table from '../../components/ui/Table'
 import Button from '../../components/ui/Button'
@@ -52,7 +52,7 @@ export default function UserManagement() {
       id: 'actions',
       header: 'Actions',
       cell: ({ row }) => (
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <Button
             size="sm"
             variant="outline"
@@ -66,13 +66,6 @@ export default function UserManagement() {
             onClick={() => handleDelete(row.original.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => handleSendInvite(row.original)}
-          >
-            <Mail className="h-4 w-4" />
           </Button>
         </div>
       ),
