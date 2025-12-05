@@ -76,18 +76,18 @@ export default function Header({ onMenuClick }) {
   }, [showNotifications, showUserMenu])
 
   return (
-    <header className="bg-card border-b px-4 md:px-6 py-3 md:py-4">
+    <header className="bg-gradient-to-r from-white via-blue-50 to-indigo-50 border-b border-blue-100 px-4 md:px-6 py-3 md:py-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 md:gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={onMenuClick}
-            className="lg:hidden"
+            className="lg:hidden hover:bg-blue-100"
           >
-            <Menu className="h-5 w-5" />
+            <Menu className="h-5 w-5 text-blue-600" />
           </Button>
-          <h1 className="text-base md:text-xl font-bold truncate">Loan Management System</h1>
+          <h1 className="text-base md:text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent truncate">Loan Management System</h1>
         </div>
 
         <div className="flex items-center gap-2">

@@ -14,17 +14,17 @@ import '../../styles/printStyles.css';
 // Reusable Input Component
 const FormInput = ({ name, label, register, errors, icon: Icon, className = '', isMissing = false, ...props }) => (
   <div>
-    <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+    <label className="block text-sm font-semibold text-gray-700 mb-2">{label}</label>
     <div className="relative">
-      {Icon && <Icon className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 ${isMissing ? 'text-red-400' : 'text-gray-400'}`} />}
+      {Icon && <Icon className={`absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 ${isMissing ? 'text-red-500' : 'text-gray-400'}`} />}
       <input
         {...register(name)}
-        className={`w-full rounded-md border py-2 px-3 focus:outline-none focus:ring-2 ${isMissing ? 'border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:ring-blue-500'} ${Icon ? 'pl-10' : ''} ${className}`}
+        className={`w-full rounded-lg border-2 py-2.5 px-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 ${isMissing ? 'border-red-400 focus:ring-red-500 bg-red-50' : 'border-gray-200 focus:ring-blue-500 focus:border-blue-400 hover:border-gray-300'} ${Icon ? 'pl-10' : ''} ${className}`}
         {...props}
       />
     </div>
-    {errors[name] && <p className="mt-1 text-sm text-red-600">{errors[name].message}</p>}
-    {isMissing && !errors[name] && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+    {errors[name] && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors[name].message}</p>}
+    {isMissing && !errors[name] && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
   </div>
 );
 
@@ -58,8 +58,8 @@ const FileInput = ({ name, label, register, errors, resetKey, isMissing = false 
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-      <div className={`relative p-3 rounded-md border-2 transition-colors ${isMissing ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50'}`}>
+      <label className="block text-sm font-semibold text-gray-700 mb-2">{label}</label>
+      <div className={`relative p-4 rounded-lg border-2 transition-all duration-200 ${isMissing ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-gray-50 to-white hover:border-gray-300'}`}>
         <input
           type="file"
           accept="image/*"
@@ -123,13 +123,13 @@ const AddressFields = ({ register, errors, isOpen, toggle, prefix = '', missingF
     <button
       type="button"
       onClick={toggle}
-      className={`flex items-center justify-between w-full text-left text-sm font-medium ${missingFields.some(f => f.includes('HouseNo') || f.includes('GaliNo') || f.includes('Colony') || f.includes('Landmark') || f.includes('City') || f.includes('Pincode') || f.includes('State')) ? 'text-red-600 hover:text-red-800' : 'text-blue-600 hover:text-blue-800'}`}
+      className={`flex items-center justify-between w-full text-left text-sm font-semibold py-2 px-3 rounded-lg transition-all duration-200 ${missingFields.some(f => f.includes('HouseNo') || f.includes('GaliNo') || f.includes('Colony') || f.includes('Landmark') || f.includes('City') || f.includes('Pincode') || f.includes('State')) ? 'text-red-600 bg-red-50 hover:bg-red-100' : 'text-blue-600 bg-blue-50 hover:bg-blue-100'}`}
     >
       <span>{prefix ? `${prefix.charAt(0).toUpperCase() + prefix.slice(1)} ` : ''}Permanent Address</span>
       {isOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
     </button>
     {isOpen && (
-      <div className="mt-2 p-4 border border-gray-200 rounded-md grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="mt-3 p-5 border-2 border-gray-200 rounded-lg bg-gradient-to-br from-gray-50 to-white grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormInput name={prefix ? `${prefix}HouseNo` : "houseNo"} label="House No *" register={register} errors={errors} isMissing={missingFields.includes(prefix ? `${prefix}HouseNo` : "houseNo")} />
         <FormInput name={prefix ? `${prefix}GaliNo` : "galiNo"} label="Gali No *" register={register} errors={errors} isMissing={missingFields.includes(prefix ? `${prefix}GaliNo` : "galiNo")} />
         <FormInput name={prefix ? `${prefix}Colony` : "colony"} label="Colony *" register={register} errors={errors} isMissing={missingFields.includes(prefix ? `${prefix}Colony` : "colony")} />
@@ -150,6 +150,7 @@ const clientObjectSchema = z.object({
   fatherOrSpouseName: z.string().optional(),
   gender: z.string().optional(),
   mobile: z.string().optional(),
+  workingAddress: z.string().optional(),
   houseNo: z.string().optional(),
   galiNo: z.string().optional(),
   colony: z.string().optional(),
@@ -285,7 +286,22 @@ export default function ApplyLoan() {
   const minDownPayment = price ? Math.ceil(price * 0.25) : 0;
   const downPayment = customDownPayment && customDownPayment > 0 ? customDownPayment : minDownPayment;
   const loanAmount = price ? price - downPayment : 0;
-  const interest = 0.035; // 3.5%
+  
+  // Dynamic interest rate based on down payment percentage
+  const getInterestRate = () => {
+    if (!price || !downPayment) return 0.0375; // Default 3.75%
+    const downPaymentPercentage = (downPayment / price) * 100;
+    
+    if (downPaymentPercentage >= 35) {
+      return 0.03; // 3%
+    } else if (downPaymentPercentage > 25) {
+      return 0.035; // 3.5%
+    } else {
+      return 0.0375; // 3.75%
+    }
+  };
+  
+  const interest = getInterestRate();
   const fileCharge = 300;
 
   const calculateEMI = () => {
@@ -355,6 +371,7 @@ export default function ApplyLoan() {
           'fatherOrSpouseName',
           'gender',
           'mobile',
+          'workingAddress',
           'houseNo',
           'galiNo',
           'colony',
@@ -493,6 +510,7 @@ export default function ApplyLoan() {
       clientFatherOrSpouseName: completeFormData.fatherOrSpouseName,
       clientGender: completeFormData.gender,
       clientMobile: completeFormData.mobile,
+      clientWorkingAddress: completeFormData.workingAddress,
       clientAddress: {
         houseNo: completeFormData.houseNo,
         galiNo: completeFormData.galiNo,
@@ -596,18 +614,20 @@ export default function ApplyLoan() {
       case 0: // Client Details
         return (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ">
               <FormInput name="fullName" label="Full Name *" register={register} errors={errors} icon={User} placeholder="Enter full name" isMissing={missingFields.includes('fullName')} />
               <FormInput name="fatherOrSpouseName" label="Father's / Spouse Name *" register={register} errors={errors} icon={User} placeholder="Enter name" isMissing={missingFields.includes('fatherOrSpouseName')} />
-              <div>
-                <label className={`block text-sm font-medium mb-1 ${missingFields.includes('gender') ? 'text-red-600' : 'text-gray-700'}`}>Gender *</label>
-                <div className="flex space-x-4 mt-2">
-                  {['male', 'female', 'other'].map(g => <label key={g} className="inline-flex items-center"><input type="radio" value={g} {...register('gender')} className="h-4 w-4" /><span className="ml-2 capitalize">{g}</span></label>)}
-                </div>
-                {errors.gender && <p className="mt-1 text-sm text-red-600">{errors.gender.message}</p>}
-                {missingFields.includes('gender') && !errors.gender && <p className="mt-1 text-sm text-red-600">This field is required</p>}
-              </div>
+              <FormInput name="workingAddress" label="Working Address *" register={register} errors={errors} icon={Briefcase} placeholder="Enter working address" isMissing={missingFields.includes('workingAddress')} />
               <FormInput name="mobile" label="Mobile Number *" type="tel" register={register} errors={errors} icon={Phone} maxLength={10} placeholder="10-digit number" isMissing={missingFields.includes('mobile')} />
+              <div>
+                <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('gender') ? 'text-red-600' : 'text-gray-700'}`}>Gender *</label>
+                <div className="flex space-x-6 mt-3">
+                  {['male', 'female', 'other'].map(g => <label key={g} className="inline-flex items-center cursor-pointer group"><input type="radio" value={g} {...register('gender')} className="h-5 w-5 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer" /><span className="ml-2.5 capitalize font-medium text-gray-700 group-hover:text-blue-600 transition-colors">{g}</span></label>)}
+                </div>
+                {errors.gender && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.gender.message}</p>}
+                {missingFields.includes('gender') && !errors.gender && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
+              </div>
+              
               <AddressFields register={register} errors={errors} isOpen={isAddressOpen} toggle={() => setIsAddressOpen(!isAddressOpen)} missingFields={missingFields} />
               <FileInput name="photo" label="Live Photo Upload *" register={register} errors={errors} resetKey={resetKey} isMissing={missingFields.includes('photo')} />
               <FormInput name="aadharNumber" label="Aadhar Number *" register={register} errors={errors} icon={CreditCard} maxLength={12} placeholder="12-digit number" isMissing={missingFields.includes('aadharNumber')} />
@@ -635,12 +655,12 @@ export default function ApplyLoan() {
               <FormInput name="accountNumber" label={`Account Number ${!isCashMode ? '*' : ''}`} register={register} errors={errors} icon={Hash} isMissing={missingFields.includes('accountNumber')} />
               <FormInput name="ifscCode" label={`IFSC Code ${!isCashMode ? '*' : ''}`} register={register} errors={errors} icon={Hash} maxLength={11} className="uppercase" isMissing={missingFields.includes('ifscCode')} />
               <div>
-                <label className={`block text-sm font-medium mb-1 ${missingFields.includes('paymentMode') ? 'text-red-600' : 'text-gray-700'}`}>Payment Mode *</label>
-                <div className="flex space-x-4 mt-2">
-                  {['auto_debit', 'manual', 'cash'].map(m => <label key={m} className="inline-flex items-center"><input type="radio" value={m} {...register('paymentMode')} className="h-4 w-4" /><span className="ml-2 capitalize">{m.replace('_', ' ')}</span></label>)}
+                <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('paymentMode') ? 'text-red-600' : 'text-gray-700'}`}>Payment Mode *</label>
+                <div className="flex space-x-6 mt-3">
+                  {['auto_debit', 'manual', 'cash'].map(m => <label key={m} className="inline-flex items-center cursor-pointer group"><input type="radio" value={m} {...register('paymentMode')} className="h-5 w-5 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer" /><span className="ml-2.5 capitalize font-medium text-gray-700 group-hover:text-blue-600 transition-colors">{m.replace('_', ' ')}</span></label>)}
                 </div>
-                {errors.paymentMode && <p className="mt-1 text-sm text-red-600">{errors.paymentMode.message}</p>}
-                {missingFields.includes('paymentMode') && !errors.paymentMode && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+                {errors.paymentMode && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.paymentMode.message}</p>}
+                {missingFields.includes('paymentMode') && !errors.paymentMode && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
               </div>
             </div>
           </div>
@@ -649,7 +669,7 @@ export default function ApplyLoan() {
         return (
             <div className="space-y-4">
                 {bankAccountFilled && (
-                  <div className="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-md">
+                  <div className="mb-4 flex justify-end">
                     <button
                       type="button"
                       onClick={() => {
@@ -662,31 +682,31 @@ export default function ApplyLoan() {
                         }));
                         setStep(s => (s >= steps.length - 1 ? s : s + 1));
                       }}
-                      className="w-full px-4 py-2 text-blue-700 font-semibold border-2 border-blue-300 bg-white hover:bg-blue-50 rounded-md transition"
+                      className="px-3 py-1.5 text-xs text-blue-700 font-medium border border-blue-300 bg-white hover:bg-blue-50 rounded transition"
                     >
-                      Skip Guarantor (Account Details Already Filled)
+                      Skip
                     </button>
                   </div>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label className={`block text-sm font-medium mb-1 ${missingFields.includes('relation') ? 'text-red-600' : 'text-gray-700'}`}>Relation *</label>
-                        <select {...register('relation')} className={`w-full rounded-md border py-2 px-3 focus:outline-none focus:ring-2 ${missingFields.includes('relation') ? 'border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:ring-blue-500'}`}>
+                        <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('relation') ? 'text-red-600' : 'text-gray-700'}`}>Relation *</label>
+                        <select {...register('relation')} className={`w-full rounded-lg border-2 py-2.5 px-3 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 ${missingFields.includes('relation') ? 'border-red-400 focus:ring-red-500 bg-red-50' : 'border-gray-200 focus:ring-blue-500 focus:border-blue-400 hover:border-gray-300'}`}>
                             <option value="">Select Relation</option>
-                            {['father', 'mother', 'brother', 'sister', 'friend', 'other'].map(r => <option key={r} value={r} className="capitalize">{r}</option>)}
+                            {['neighbor', 'elder_brother', 'elder_sister', 'colleague', 'father'].map(r => <option key={r} value={r} className="capitalize">{r.replace('_', ' ')}</option>)}
                         </select>
-                        {errors.relation && <p className="mt-1 text-sm text-red-600">{errors.relation.message}</p>}
-                        {missingFields.includes('relation') && !errors.relation && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+                        {errors.relation && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.relation.message}</p>}
+                        {missingFields.includes('relation') && !errors.relation && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
                     </div>
                     <div className="md:col-span-2"></div> {/* Spacer */}
                     <FormInput name="guarantorFullName" label="Full Name *" register={register} errors={errors} icon={User} placeholder="Enter guarantor full name" isMissing={missingFields.includes('guarantorFullName')} />
                     <div>
-                        <label className={`block text-sm font-medium mb-1 ${missingFields.includes('guarantorGender') ? 'text-red-600' : 'text-gray-700'}`}>Gender *</label>
-                        <div className="flex space-x-4 mt-2">
-                            {['male', 'female', 'other'].map(g => <label key={g} className="inline-flex items-center"><input type="radio" value={g} {...register('guarantorGender')} className="h-4 w-4" /><span className="ml-2 capitalize">{g}</span></label>)}
+                        <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('guarantorGender') ? 'text-red-600' : 'text-gray-700'}`}>Gender *</label>
+                        <div className="flex space-x-6 mt-3">
+                            {['male', 'female', 'other'].map(g => <label key={g} className="inline-flex items-center cursor-pointer group"><input type="radio" value={g} {...register('guarantorGender')} className="h-5 w-5 text-blue-600 focus:ring-2 focus:ring-blue-500 cursor-pointer" /><span className="ml-2.5 capitalize font-medium text-gray-700 group-hover:text-blue-600 transition-colors">{g}</span></label>)}
                         </div>
-                        {errors.guarantorGender && <p className="mt-1 text-sm text-red-600">{errors.guarantorGender.message}</p>}
-                        {missingFields.includes('guarantorGender') && !errors.guarantorGender && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+                        {errors.guarantorGender && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.guarantorGender.message}</p>}
+                        {missingFields.includes('guarantorGender') && !errors.guarantorGender && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
                     </div>
                     <FormInput name="guarantorMobile" label="Mobile Number *" type="tel" register={register} errors={errors} icon={Phone} maxLength={10} placeholder="10-digit number" isMissing={missingFields.includes('guarantorMobile')} />
                     <FormInput name="guarantorWorkingAddress" label="Working Address *" register={register} errors={errors} icon={Briefcase} placeholder="Enter working address" isMissing={missingFields.includes('guarantorWorkingAddress')} />
@@ -705,16 +725,16 @@ export default function ApplyLoan() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className={`block text-sm font-medium mb-1 ${missingFields.includes('category') ? 'text-red-600' : 'text-gray-700'}`}>Category *</label>
-                <select {...register('category')} className={`w-full rounded-md border py-2 px-3 focus:outline-none focus:ring-2 ${missingFields.includes('category') ? 'border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:ring-blue-500'}`}>
+                <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('category') ? 'text-red-600' : 'text-gray-700'}`}>Category *</label>
+                <select {...register('category')} className={`w-full rounded-lg border-2 py-2.5 px-3 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 ${missingFields.includes('category') ? 'border-red-400 focus:ring-red-500 bg-red-50' : 'border-gray-200 focus:ring-blue-500 focus:border-blue-400 hover:border-gray-300'}`}>
                   <option value="">Select Category</option>
                   <option value="electronics">Electronics</option>
                   <option value="furniture">Furniture</option>
                   <option value="appliances">Home Appliances</option>
                   <option value="mobile">Mobile</option>
                 </select>
-                {errors.category && <p className="mt-1 text-sm text-red-600">{errors.category.message}</p>}
-                {missingFields.includes('category') && !errors.category && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+                {errors.category && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.category.message}</p>}
+                {missingFields.includes('category') && !errors.category && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
               </div>
               <FormInput name="productName" label="Product Name *" register={register} errors={errors} icon={Briefcase} isMissing={missingFields.includes('productName')} />
               <FormInput name="productCompany" label="Product Company *" register={register} errors={errors} icon={Building} isMissing={missingFields.includes('productCompany')} />
@@ -722,10 +742,10 @@ export default function ApplyLoan() {
               <FormInput name="serialNumber" label="Serial Number *" register={register} errors={errors} icon={Hash} isMissing={missingFields.includes('serialNumber')} />
               <FormInput name="securityKey" label="Security Key" register={register} errors={errors} icon={Hash} placeholder="Enter security key" isMissing={missingFields.includes('securityKey')} />
               <div>
-                <label className={`block text-sm font-medium mb-1 ${missingFields.includes('tenure') ? 'text-red-600' : 'text-gray-700'}`}>Tenure *</label>
+                <label className={`block text-sm font-semibold mb-2 ${missingFields.includes('tenure') ? 'text-red-600' : 'text-gray-700'}`}>Tenure *</label>
                 <select
                   {...register('tenure')}
-                  className={`w-full rounded-md border py-2 px-3 focus:outline-none focus:ring-2 ${missingFields.includes('tenure') ? 'border-red-500 focus:ring-red-500 bg-red-50' : 'border-gray-300 focus:ring-blue-500'}`}
+                  className={`w-full rounded-lg border-2 py-2.5 px-3 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 ${missingFields.includes('tenure') ? 'border-red-400 focus:ring-red-500 bg-red-50' : 'border-gray-200 focus:ring-blue-500 focus:border-blue-400 hover:border-gray-300'}`}
                 >
                   <option value="">Select Tenure</option>
                   <option value="3">3 months</option>
@@ -735,8 +755,8 @@ export default function ApplyLoan() {
                   <option value="7">7 months</option>
                   <option value="8">8 months</option>
                 </select>
-                {errors.tenure && <p className="mt-1 text-sm text-red-600">{errors.tenure.message}</p>}
-                {missingFields.includes('tenure') && !errors.tenure && <p className="mt-1 text-sm text-red-600">This field is required</p>}
+                {errors.tenure && <p className="mt-1.5 text-sm text-red-600 font-medium">{errors.tenure.message}</p>}
+                {missingFields.includes('tenure') && !errors.tenure && <p className="mt-1.5 text-sm text-red-600 font-medium">This field is required</p>}
               </div>
               <FormInput name="emiStartDate" label="EMI Start Date (Backdate Allowed)" type="date" register={register} errors={errors} icon={Calendar} isMissing={missingFields.includes('emiStartDate')} />
               <FormInput name="downPayment" label={`Down Payment (Min ₹${minDownPayment.toLocaleString()} - 25%)`} type="number" register={register} errors={errors} icon={Banknote} min={minDownPayment} max={price} isMissing={missingFields.includes('downPayment')} />
@@ -751,7 +771,7 @@ export default function ApplyLoan() {
                     <div className="flex justify-between text-green-600 text-xs"><span>Additional Down Payment:</span><span>+ ₹{(customDownPayment - minDownPayment).toLocaleString()}</span></div>
                   )}
                   <div className="flex justify-between font-semibold border-t pt-2"><span className="text-gray-800">Loan Amount:</span><span>₹{loanAmount.toLocaleString()}</span></div>
-                  <div className="flex justify-between"><span className="text-gray-600">Monthly EMI ({tenure} months @ 3.5%):</span><span>₹{emi.toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-gray-600">Monthly EMI ({tenure} months @ {(interest * 100).toFixed(2)}%):</span><span>₹{emi.toLocaleString()}</span></div>
                   <div className="flex justify-between text-red-600"><span className="text-gray-600">File Charge (1st EMI):</span><span>+ ₹{fileCharge.toLocaleString()}</span></div>
                   <div className="flex justify-between font-bold text-lg border-t pt-2 mt-2"><span className="text-gray-800">First EMI Total:</span><span>₹{(emi + fileCharge).toLocaleString()}</span></div>
                 </div>
@@ -777,6 +797,7 @@ export default function ApplyLoan() {
                   <p className="font-semibold text-gray-800">Client Details</p>
                   <p className="text-gray-700">Name: <span className="font-medium">{formatSummaryValue(summaryData.fullName)}</span></p>
                   <p className="text-gray-700">Mobile: <span className="font-medium">{formatSummaryValue(summaryData.mobile)}</span></p>
+                  <p className="text-gray-700">Working Address: <span className="font-medium">{formatSummaryValue(summaryData.workingAddress)}</span></p>
                   <p className="text-gray-700">Aadhar: <span className="font-medium">{formatSummaryValue(summaryData.aadharNumber)}</span></p>
                   <p className="text-gray-700">PAN: <span className="font-medium">{formatSummaryValue(summaryData.panNumber)}</span></p>
                 </div>
@@ -849,6 +870,10 @@ export default function ApplyLoan() {
                   <div>
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Mobile Number</p>
                     <p className="text-base font-medium text-gray-900 mt-1">{formatSummaryValue(previewData.mobile)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Working Address</p>
+                    <p className="text-base font-medium text-gray-900 mt-1">{formatSummaryValue(previewData.workingAddress)}</p>
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Aadhar Number</p>
@@ -1014,7 +1039,7 @@ export default function ApplyLoan() {
                       <span className="font-bold text-lg text-blue-600">₹{(parseInt(previewData.price) - (previewData.downPayment ? parseInt(previewData.downPayment) : Math.ceil(parseInt(previewData.price) * 0.25))).toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                      <span className="text-gray-600">Monthly EMI ({previewData.tenure} months @ 3.5%):</span>
+                      <span className="text-gray-600">Monthly EMI ({previewData.tenure} months @ {(interest * 100).toFixed(2)}%):</span>
                       <span className="font-semibold text-gray-900">₹{emi.toLocaleString()}</span>
                     </div>
                     <div className="flex justify-between items-center py-2 border-b border-gray-100">
@@ -1313,31 +1338,32 @@ export default function ApplyLoan() {
           Back
         </button>
         
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold mb-2 bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">New Loan Application</h1>
+            <h1 className="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 bg-clip-text text-transparent">New Loan Application</h1>
+            <p className="text-gray-600 text-sm">Complete the form to apply for a loan</p>
           </div>
-          <div className={`px-4 py-2 rounded-full font-semibold text-white text-sm ${applicationMode === 'self' ? 'bg-blue-600' : 'bg-green-600'}`}>
+          <div className={`px-5 py-2.5 rounded-full font-bold text-white text-sm shadow-lg ${applicationMode === 'self' ? 'bg-gradient-to-r from-blue-600 to-blue-700' : 'bg-gradient-to-r from-green-600 to-emerald-600'}`}>
             {applicationMode === 'self' ? '🔵 Self Loan' : '🟢 Max Born Group'}
           </div>
         </div>
         
         {/* Stepper */}
-        <div className="flex items-center mb-8 mt-6">
+        <div className="flex items-center mb-10 mt-6 bg-white rounded-xl p-4 shadow-sm border border-gray-100">
           {steps.map((item, index) => (
             <React.Fragment key={index}>
               <div className="flex flex-col items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${step >= index ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all duration-300 shadow-md ${step >= index ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white scale-110' : 'bg-gray-100 text-gray-400'}`}>
                   {index + 1}
                 </div>
-                <p className={`text-xs mt-1 text-center ${step >= index ? 'text-blue-600 font-semibold' : 'text-gray-500'}`}>{item.name}</p>
+                <p className={`text-xs mt-2 text-center font-medium transition-all duration-200 ${step >= index ? 'text-blue-600' : 'text-gray-400'}`}>{item.name}</p>
               </div>
-              {index < steps.length - 1 && <div className={`flex-1 h-1 mx-2 ${step > index ? 'bg-blue-600' : 'bg-gray-200'}`}></div>}
+              {index < steps.length - 1 && <div className={`flex-1 h-1.5 mx-3 rounded-full transition-all duration-300 ${step > index ? 'bg-gradient-to-r from-blue-600 to-blue-700' : 'bg-gray-200'}`}></div>}
             </React.Fragment>
           ))}
         </div>
 
-        <div className="bg-white shadow-lg rounded-lg p-6">
+        <div className="bg-white shadow-xl rounded-2xl p-8 border border-gray-100">
           <form onSubmit={handleSubmit(onSubmit)}>
             <AnimatePresence mode="wait">
               <motion.div
@@ -1347,19 +1373,19 @@ export default function ApplyLoan() {
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3 }}
               >
-                <h2 className="text-xl font-semibold mb-6 text-gray-800">{steps[step].name}</h2>
+                <h2 className="text-2xl font-bold mb-8 text-gray-900 pb-3 border-b-2 border-gray-100">{steps[step].name}</h2>
                 {renderStepContent()}
               </motion.div>
             </AnimatePresence>
 
-            <div className="mt-8 flex justify-between gap-4">
+            <div className="mt-10 flex justify-between gap-4">
               <button
                 type="button"
                 onClick={prevStep}
                 disabled={step === 0}
-                className="inline-flex items-center px-6 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                className="inline-flex items-center px-8 py-3 border-2 border-gray-300 text-sm font-semibold rounded-lg text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 shadow-sm"
               >
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowLeft className="h-5 w-5 mr-2" />
                 Previous
               </button>
 
@@ -1367,19 +1393,19 @@ export default function ApplyLoan() {
                 <button
                   type="button"
                   onClick={nextStep}
-                  className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition"
+                  className="inline-flex items-center px-8 py-3 border border-transparent text-sm font-semibold rounded-lg shadow-lg text-white bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 transition-all duration-200 transform hover:scale-105"
                 >
                   Next
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  <ArrowRight className="h-5 w-5 ml-2" />
                 </button>
               ) : step === steps.length - 1 ? (
                 <div className="flex gap-3 no-print">
                   <button
                     type="button"
                     onClick={handlePrint}
-                    className="inline-flex items-center px-6 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 transition"
+                    className="inline-flex items-center px-6 py-3 border-2 border-blue-600 text-sm font-semibold rounded-lg shadow-md text-blue-600 bg-white hover:bg-blue-50 transition-all duration-200"
                   >
-                    <Printer className="h-4 w-4 mr-2" />
+                    <Printer className="h-5 w-5 mr-2" />
                     Print
                   </button>
                   <button
@@ -1388,7 +1414,7 @@ export default function ApplyLoan() {
                       console.log('Submit button clicked on step:', step);
                       onSubmit(watch());
                     }}
-                    className="inline-flex items-center px-8 py-2 border border-transparent text-sm font-semibold rounded-md shadow-md text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 transition transform hover:scale-105"
+                    className="inline-flex items-center px-10 py-3 border border-transparent text-base font-bold rounded-lg shadow-xl text-white bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 hover:from-green-700 hover:via-emerald-700 hover:to-teal-700 transition-all duration-200 transform hover:scale-105"
                   >
                     ✓ Confirm & Submit Application
                   </button>

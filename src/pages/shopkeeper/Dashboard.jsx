@@ -60,58 +60,110 @@ export default function ShopkeeperDashboard() {
     return sum + todayPayments.reduce((s, p) => s + (p.amount || 0), 0)
   }, 0)
 
-  // Icon card component - Clean & Minimal Design with Professional Colors
+  // Icon card component - Modern Professional Design with Gradients
   const IconCard = ({ icon: Icon, label, value, color = 'blue', onClick }) => {
     const colorClasses = {
-      blue: 'text-blue-700 dark:text-blue-500',
-      green: 'text-emerald-600 dark:text-emerald-400',
-      purple: 'text-violet-600 dark:text-violet-400',
-      orange: 'text-orange-600 dark:text-orange-400',
-      red: 'text-rose-600 dark:text-rose-400',
-      emerald: 'text-teal-600 dark:text-teal-400',
-      indigo: 'text-indigo-700 dark:text-indigo-500',
-      cyan: 'text-sky-600 dark:text-sky-400',
+      blue: {
+        gradient: 'from-blue-500 to-blue-600',
+        bg: 'bg-gradient-to-br from-blue-50 to-blue-100',
+        icon: 'text-blue-600',
+        shadow: 'shadow-blue-200'
+      },
+      green: {
+        gradient: 'from-emerald-500 to-green-600',
+        bg: 'bg-gradient-to-br from-emerald-50 to-green-100',
+        icon: 'text-emerald-600',
+        shadow: 'shadow-emerald-200'
+      },
+      purple: {
+        gradient: 'from-purple-500 to-violet-600',
+        bg: 'bg-gradient-to-br from-purple-50 to-violet-100',
+        icon: 'text-purple-600',
+        shadow: 'shadow-purple-200'
+      },
+      orange: {
+        gradient: 'from-orange-500 to-amber-600',
+        bg: 'bg-gradient-to-br from-orange-50 to-amber-100',
+        icon: 'text-orange-600',
+        shadow: 'shadow-orange-200'
+      },
+      red: {
+        gradient: 'from-red-500 to-rose-600',
+        bg: 'bg-gradient-to-br from-red-50 to-rose-100',
+        icon: 'text-red-600',
+        shadow: 'shadow-red-200'
+      },
+      emerald: {
+        gradient: 'from-teal-500 to-emerald-600',
+        bg: 'bg-gradient-to-br from-teal-50 to-emerald-100',
+        icon: 'text-teal-600',
+        shadow: 'shadow-teal-200'
+      },
+      indigo: {
+        gradient: 'from-indigo-500 to-blue-600',
+        bg: 'bg-gradient-to-br from-indigo-50 to-blue-100',
+        icon: 'text-indigo-600',
+        shadow: 'shadow-indigo-200'
+      },
+      cyan: {
+        gradient: 'from-cyan-500 to-sky-600',
+        bg: 'bg-gradient-to-br from-cyan-50 to-sky-100',
+        icon: 'text-cyan-600',
+        shadow: 'shadow-cyan-200'
+      },
     }
 
-    const iconColor = colorClasses[color] || colorClasses.blue
+    const colors = colorClasses[color] || colorClasses.blue
 
     return (
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        whileHover={{ scale: 1.03, y: -4 }}
-        whileTap={{ scale: 0.98 }}
+        whileHover={{ scale: 1.05, y: -8 }}
+        whileTap={{ scale: 0.97 }}
         transition={{ duration: 0.3, type: 'spring', stiffness: 300 }}
         onClick={onClick}
-        className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl p-4 sm:p-5 md:p-6 text-center hover:shadow-md dark:hover:shadow-lg transition-all duration-300 cursor-pointer"
+        className={`bg-white rounded-2xl p-5 sm:p-6 md:p-7 text-center hover:shadow-2xl ${colors.shadow} transition-all duration-300 cursor-pointer border-2 border-gray-100 hover:border-transparent relative overflow-hidden group`}
       >
-        <div className="flex justify-center mb-3 sm:mb-4">
-          <motion.div 
-            whileHover={{ rotate: 12, scale: 1.15 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ duration: 0.3, type: 'spring', stiffness: 400 }}
-          >
-            <Icon className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 ${iconColor}`} strokeWidth={1.5} />
-          </motion.div>
+        {/* Background Gradient Effect */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
+        
+        <div className="relative z-10">
+          <div className="flex justify-center mb-4">
+            <motion.div 
+              whileHover={{ rotate: 15, scale: 1.2 }}
+              whileTap={{ scale: 0.9 }}
+              transition={{ duration: 0.3, type: 'spring', stiffness: 400 }}
+              className={`${colors.bg} rounded-2xl p-4 shadow-lg`}
+            >
+              <Icon className={`w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 ${colors.icon}`} strokeWidth={2} />
+            </motion.div>
+          </div>
+          <p className="text-xs sm:text-sm md:text-base font-bold text-gray-500 uppercase tracking-wide mb-2">{label}</p>
+          <p className="text-xl sm:text-2xl md:text-3xl font-extrabold text-gray-900">{value}</p>
         </div>
-        <p className="text-[11px] sm:text-xs md:text-sm font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider mb-1 opacity-80">{label}</p>
-        <p className="text-sm sm:text-lg md:text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
       </motion.div>
     )
   }
 
   return (
-    <div className="bg-gradient-to-br from-slate-50 via-white to-slate-50 px-2 sm:px-3 md:px-4 py-2 sm:py-2 md:py-3 min-h-screen flex flex-col">
+    <div className="bg-gradient-to-br from-blue-50 via-white to-purple-50 px-3 sm:px-4 md:px-6 py-4 sm:py-5 md:py-6 min-h-screen">
       {/* Header */}
-      <div className="mb-2 sm:mb-2 md:mb-3">
-        <h1 className="text-base sm:text-lg md:text-xl font-bold text-[#25D366] mb-0.5">
-          Dashboard
-        </h1>
-        <p className="text-gray-500 text-[9px] sm:text-xs md:text-sm">Welcome back! Here's your overview</p>
+      <div className="mb-6 sm:mb-7 md:mb-8">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">
+            Dashboard
+          </h1>
+          <p className="text-gray-600 text-sm sm:text-base md:text-lg font-medium">Welcome back! Here's your business overview</p>
+        </motion.div>
       </div>
 
       {/* Icon Grid - 2 columns, 4 rows to fit all 8 icons without scrolling */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 flex-1">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-5 lg:gap-6">
         {/* Row 1 */}
         <IconCard icon={DollarSign} label="Token Left" value="∞" color="emerald" onClick={() => {}} />
         <IconCard icon={FileText} label="Total Loans" value={totalLoans} color="blue" onClick={() => navigate('/shopkeeper/loans')} />

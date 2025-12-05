@@ -118,18 +118,29 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 p-4 sm:p-6 md:p-8 bg-gradient-to-br from-slate-50 via-white to-blue-50 min-h-screen">
+      <motion.div 
+        className="flex items-center justify-between"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
         <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">Overview of your loan management system</p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
+            Admin Dashboard
+          </h1>
+          <p className="text-gray-600 text-sm sm:text-base md:text-lg font-medium">Complete overview of your loan management system</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="success" onClick={() => navigate('/admin/verified-loans')}>
+          <Button 
+            variant="success" 
+            onClick={() => navigate('/admin/verified-loans')}
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-bold shadow-lg hover:shadow-xl transition-all duration-200"
+          >
             Approve Loan
           </Button>
         </div>
-      </div>
+      </motion.div>
 
       {/* Download App Section */}
       <motion.div

@@ -131,7 +131,7 @@ export default function LoanTracking() {
     const tenure = loan.tenure || (loan.emisPaid || 0) + (loan.emisRemaining || 0) || paymentsCount || 0;
     const emiAmountBase = Number(loan.emiAmount || loan.emi || loan.loanAmount || 0) / (tenure || 1);
 
-    const baseDateStr = loan.approvedDate || loan.appliedDate || loan.createdAt || new Date().toISOString();
+    const baseDateStr = loan.emiStartDate || loan.appliedDate || loan.approvedDate || loan.createdAt || new Date().toISOString();
 
     const schedule = [];
     for (let i = 1; i <= tenure; i++) {

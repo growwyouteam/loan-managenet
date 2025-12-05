@@ -53,7 +53,7 @@ export default function ShopkeeperLayout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
@@ -74,22 +74,22 @@ export default function ShopkeeperLayout() {
         <Header onMenuClick={() => {
           setSidebarOpen(prev => !prev) // Toggle the sidebar state
         }} />
-        <main className={`flex-1 overflow-y-auto bg-background p-4 md:p-6 ${isMobile ? 'pb-20' : ''}`}>
+        <main className={`flex-1 overflow-y-auto bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-4 md:p-6 ${isMobile ? 'pb-20' : ''}`}>
           <Outlet />
         </main>
 
         {/* Mobile Bottom Navigation */}
         {isMobile && (
-          <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50">
+          <div className="fixed bottom-0 left-0 right-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-700 border-t border-blue-500/20 shadow-2xl z-50">
             <div className="flex justify-around items-center h-16">
               {bottomTabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => navigate(tab.path)}
-                  className={`flex flex-col items-center justify-center w-full h-full ${
+                  className={`flex flex-col items-center justify-center w-full h-full transition-all duration-200 ${
                     isActiveTab(tab.path) 
-                      ? 'text-blue-600 dark:text-blue-400' 
-                      : 'text-gray-500 dark:text-gray-400'
+                      ? 'text-white bg-white/10 font-semibold' 
+                      : 'text-white/70 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   <tab.icon className="h-5 w-5" />

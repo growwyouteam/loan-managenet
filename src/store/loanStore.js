@@ -34,6 +34,7 @@ const loanStore = create(
           status: 'Pending',
           kycStatus: 'pending', // pending, verified, rejected
           appliedDate: loanData.emiStartDate || new Date().toISOString().split('T')[0],
+          emiStartDate: loanData.emiStartDate || new Date().toISOString().split('T')[0], // Explicitly store EMI start date
           submittedBy: 'shopkeeper',
           createdAt: new Date().toISOString(),
           // Calculate next due date (30 days from approval)
@@ -65,7 +66,7 @@ const loanStore = create(
       },
 
       // Update loan status (admin actions)
-      updateLoanStatus: (loanId, newStatus, updatedBy = 'admin') => {
+      updateLoanStatus: (loanId, newStatus, updatedBy = 'admin', comment = '') => {
         const loan = get().loans.find(l => l.id === loanId);
         if (!loan) return false;
 
@@ -76,6 +77,7 @@ const loanStore = create(
           updatedAt: new Date().toISOString(),
           ...(newStatus === 'Verified' && { verifiedDate: new Date().toISOString().split('T')[0] }),
           ...(newStatus === 'Approved' && { approvedDate: new Date().toISOString().split('T')[0] }),
+          ...(comment && { statusComment: comment, commentDate: new Date().toISOString() }),
         };
 
         set((state) => {
@@ -250,13 +252,18 @@ const loanStore = create(
           return;
         }
 
-        const activatedLoans = approvedLoans.map(loan => ({
-          ...loan,
-          status: 'Active',
-          emisPaid: loan.emisPaid || 0,
-          emisRemaining: loan.emisRemaining || loan.tenure,
-          nextDueDate: loan.nextDueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        }));
+        const activatedLoans = approvedLoans.map(loan => {
+          // Use emiStartDate if available, otherwise use appliedDate, otherwise calculate 30 days from now
+          const firstEmiDate = loan.emiStartDate || loan.appliedDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+          
+          return {
+            ...loan,
+            status: 'Active',
+            emisPaid: loan.emisPaid || 0,
+            emisRemaining: loan.emisRemaining || loan.tenure,
+            nextDueDate: loan.nextDueDate || firstEmiDate,
+          };
+        });
 
         console.log('Activated Loans:', activatedLoans);
 

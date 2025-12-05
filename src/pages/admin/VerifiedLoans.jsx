@@ -803,6 +803,7 @@ export default function VerifiedLoans() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Product Info</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Bank Info</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Comment/Reason</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
@@ -845,6 +846,20 @@ export default function VerifiedLoans() {
                         {loan.status}
                       </span>
                     </td>
+                    <td className="px-6 py-4">
+                      {loan.statusComment ? (
+                        <div className="max-w-xs">
+                          <p className="text-sm text-gray-900 dark:text-white break-words">{loan.statusComment}</p>
+                          {loan.commentDate && (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              {new Date(loan.commentDate).toLocaleDateString('en-IN')}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400 dark:text-gray-500 italic">No comment</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex space-x-2 items-center">
                       <button
@@ -886,7 +901,7 @@ export default function VerifiedLoans() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <td colSpan="6" className="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
                     No loans found matching your criteria
                   </td>
                 </tr>

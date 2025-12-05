@@ -130,6 +130,24 @@ export default function LoanVerifier() {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordedCalls, setRecordedCalls] = useState({});
+  
+  // Verification checkboxes state
+  const [verificationChecks, setVerificationChecks] = useState({
+    clientName: false,
+    emi: false,
+    clientWorkingAddress: false,
+    tenure: false,
+    clientPermanentAddress: false,
+    guarantorName: false,
+    guarantorRelation: false,
+    guarantorWorkingAddress: false,
+    guarantorPermanentAddress: false
+  });
+  
+  // Comment modal state
+  const [showCommentModal, setShowCommentModal] = useState(false);
+  const [commentAction, setCommentAction] = useState(''); // 'reject' or 'pending'
+  const [comment, setComment] = useState('');
   const fileInputRef = useRef(null);
   const clientCallRef = useRef(null);
   const guarantorCallRef = useRef(null);
@@ -198,18 +216,73 @@ export default function LoanVerifier() {
     setLoans(pendingLoans);
   };
 
-  const updateLoanStatus = (id, newStatus) => {
+  const updateLoanStatus = (id, newStatus, rejectionComment = '') => {
+    // For Verified status, check if all checkboxes are ticked
+    if (newStatus === 'Verified') {
+      const allChecked = Object.values(verificationChecks).every(checked => checked === true);
+      if (!allChecked) {
+        toast.error('Please verify all fields before proceeding!');
+        return;
+      }
+    }
+    
     // Update in store
-    const success = updateLoanStatusInStore(id, newStatus, 'verifier');
+    const success = updateLoanStatusInStore(id, newStatus, 'verifier', rejectionComment);
     
     if (success) {
+      // If there's a comment, you can store it in the loan object
+      if (rejectionComment) {
+        // You can add this to your loan store if needed
+        console.log(`${newStatus} reason:`, rejectionComment);
+      }
+      
       toast.success(`Loan ${newStatus.toLowerCase()} successfully!`);
-      // Close the modal after status update
+      // Reset states
       setSelectedLoan(null);
       setShowDetailsModal(false);
+      setShowCommentModal(false);
+      setComment('');
+      setCommentAction('');
+      // Reset verification checks
+      setVerificationChecks({
+        clientName: false,
+        emi: false,
+        clientWorkingAddress: false,
+        tenure: false,
+        clientPermanentAddress: false,
+        guarantorName: false,
+        guarantorRelation: false,
+        guarantorWorkingAddress: false,
+        guarantorPermanentAddress: false
+      });
     } else {
       toast.error('Failed to update loan status');
     }
+  };
+  
+  // Handle opening comment modal for reject/pending
+  const handleOpenCommentModal = (action) => {
+    setCommentAction(action);
+    setShowCommentModal(true);
+  };
+  
+  // Handle submitting comment
+  const handleSubmitComment = () => {
+    if (!comment.trim()) {
+      toast.error('Please enter a reason!');
+      return;
+    }
+    
+    const status = commentAction === 'reject' ? 'Rejected' : 'Pending';
+    updateLoanStatus(selectedLoan.id, status, comment);
+  };
+  
+  // Handle checkbox change
+  const handleCheckboxChange = (field) => {
+    setVerificationChecks(prev => ({
+      ...prev,
+      [field]: !prev[field]
+    }));
   };
 
   const deleteLoan = (id) => {
@@ -249,6 +322,10 @@ export default function LoanVerifier() {
         `Loan ID: ${loan.id}`,
         `Client Name: ${loan.clientName}`,
         `Aadhar Number: ${loan.aadharNumber}`,
+        `Pan Number: ${loan.panNumber}`,
+        `Working Address: ${loan.details.workingAddress}`,
+        `Father's / Spouse Name: ${loan.details.fatherOrSpouseName}`,
+        `Gender: ${loan.details.gender}`,
         `Mobile: ${loan.details.mobile}`,
         `Applied Date: ${new Date(loan.appliedDate).toLocaleDateString()}`,
         '','',
@@ -682,7 +759,15 @@ export default function LoanVerifier() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-medium text-gray-500">Client Name</h4>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={verificationChecks.clientName}
+                          onChange={() => handleCheckboxChange('clientName')}
+                          className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                        />
+                        <h4 className="text-sm font-medium text-gray-500">Client Name</h4>
+                      </div>
                       <div className="flex items-center space-x-2">
                         <button
                           onClick={() => isRecording === 'client' ? stopCallRecording() : startCallRecording('client')}
@@ -718,8 +803,33 @@ export default function LoanVerifier() {
                   <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientAadharNumber', 'aadharNumber') || 'N/A'}</p>
                 </div>
                 <div>
+                  <h4 className="text-sm font-medium text-gray-500">Pan Number</h4>
+                  <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientPanNumber', 'panNumber') || 'N/A'}</p>
+                </div>
+                
+                <div>
+                  <h4 className="text-sm font-medium text-gray-500">Gender</h4>
+                  <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientGender', 'gender') || 'N/A'}</p>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-gray-500">Father's / Spouse Name</h4>
+                  <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientFatherOrSpouseName', 'fatherOrSpouseName') || 'N/A'}</p>
+                </div>
+                <div>
                   <h4 className="text-sm font-medium text-gray-500">Mobile</h4>
                   <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientMobile', 'mobile') || 'N/A'}</p>
+                </div>
+                 <div>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={verificationChecks.clientWorkingAddress}
+                      onChange={() => handleCheckboxChange('clientWorkingAddress')}
+                      className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                    />
+                    <h4 className="text-sm font-medium text-gray-500">Working Address</h4>
+                  </div>
+                  <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'clientWorkingAddress', 'workingAddress') || 'N/A'}</p>
                 </div>
                 <div>
                   <h4 className="text-sm font-medium text-gray-500">Applied Date</h4>
@@ -732,7 +842,15 @@ export default function LoanVerifier() {
                   <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'productName') || 'N/A'}</p>
                 </div>
                 <div>
-                  <h4 className="text-sm font-medium text-gray-500">Tenure</h4>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={verificationChecks.tenure}
+                      onChange={() => handleCheckboxChange('tenure')}
+                      className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                    />
+                    <h4 className="text-sm font-medium text-gray-500">Tenure</h4>
+                  </div>
                   <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'tenure') || 'N/A'} months</p>
                 </div>
                 <div>
@@ -752,7 +870,15 @@ export default function LoanVerifier() {
                   <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan, 'interestRate') || '3.5%'}</p>
                 </div>
                 <div>
-                  <h4 className="text-sm font-medium text-gray-500">EMI</h4>
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      checked={verificationChecks.emi}
+                      onChange={() => handleCheckboxChange('emi')}
+                      className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                    />
+                    <h4 className="text-sm font-medium text-gray-500">EMI</h4>
+                  </div>
                   <p className="mt-1 text-sm text-gray-900">₹{formatCurrency(safeGet(selectedLoan, 'emiAmount'))}</p>
                 </div>
                 <div>
@@ -760,7 +886,15 @@ export default function LoanVerifier() {
                   <p className="mt-1 text-sm text-gray-900">₹{formatCurrency(safeGet(selectedLoan, 'fileCharge', 500))}</p>
                 </div>
                   <div className="md:col-span-2">
-                    <h4 className="text-sm font-medium text-gray-500">Address</h4>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        checked={verificationChecks.clientPermanentAddress}
+                        onChange={() => handleCheckboxChange('clientPermanentAddress')}
+                        className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                      />
+                      <h4 className="text-sm font-medium text-gray-500">Permanent Address</h4>
+                    </div>
                     <p className="mt-1 text-sm text-gray-900">
                       {selectedLoan.clientAddress ? 
                         `${selectedLoan.clientAddress.houseNo || ''}, ${selectedLoan.clientAddress.galiNo || ''}, ${selectedLoan.clientAddress.colony || ''}, ${selectedLoan.clientAddress.area || ''}, ${selectedLoan.clientAddress.city || ''} - ${selectedLoan.clientAddress.pincode || ''}, ${selectedLoan.clientAddress.state || ''}` 
@@ -879,11 +1013,27 @@ export default function LoanVerifier() {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
                     <div>
-                      <h4 className="text-sm font-medium text-gray-500">Name</h4>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={verificationChecks.guarantorName}
+                          onChange={() => handleCheckboxChange('guarantorName')}
+                          className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                        />
+                        <h4 className="text-sm font-medium text-gray-500">Guarantor Name</h4>
+                      </div>
                       <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'name') || 'Not available'}</p>
                     </div>
                     <div>
-                      <h4 className="text-sm font-medium text-gray-500">Relation</h4>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={verificationChecks.guarantorRelation}
+                          onChange={() => handleCheckboxChange('guarantorRelation')}
+                          className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                        />
+                        <h4 className="text-sm font-medium text-gray-500">Relation</h4>
+                      </div>
                       <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'relation') || 'Not available'}</p>
                     </div>
                     <div>
@@ -894,13 +1044,41 @@ export default function LoanVerifier() {
                       <h4 className="text-sm font-medium text-gray-500">Aadhar Number</h4>
                       <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'aadharNumber') || 'Not available'}</p>
                     </div>
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={verificationChecks.guarantorWorkingAddress}
+                          onChange={() => handleCheckboxChange('guarantorWorkingAddress')}
+                          className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                        />
+                        <h4 className="text-sm font-medium text-gray-500">Working Address</h4>
+                      </div>
+                      <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'workingAddress') || 'Not available'}</p>
+                    </div>
                     <div className="md:col-span-2">
-                      <h4 className="text-sm font-medium text-gray-500">Address</h4>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={verificationChecks.guarantorPermanentAddress}
+                          onChange={() => handleCheckboxChange('guarantorPermanentAddress')}
+                          className="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded cursor-pointer"
+                        />
+                        <h4 className="text-sm font-medium text-gray-500">Permanent Address</h4>
+                      </div>
                       <p className="mt-1 text-sm text-gray-900">
                         {selectedLoan.guarantor?.address ? 
                           `${selectedLoan.guarantor.address.houseNo || ''}, ${selectedLoan.guarantor.address.galiNo || ''}, ${selectedLoan.guarantor.address.colony || ''}, ${selectedLoan.guarantor.address.area || ''}, ${selectedLoan.guarantor.address.city || ''} - ${selectedLoan.guarantor.address.pincode || ''}, ${selectedLoan.guarantor.address.state || ''}` 
                           : 'Address not available'}
                       </p>
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-500">Reference Name</h4>
+                      <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'referenceName') || 'Not available'}</p>
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-medium text-gray-500">Reference Mobile Number</h4>
+                      <p className="mt-1 text-sm text-gray-900">{safeGet(selectedLoan.guarantor, 'referenceMobileNumber') || 'Not available'}</p>
                     </div>
                   </div>
                   
@@ -976,7 +1154,7 @@ export default function LoanVerifier() {
                 </div>
 
                 {/* Second Guarantor Details Section */}
-                <div className="border-t border-gray-200 pt-4">
+                {/* <div className="border-t border-gray-200 pt-4">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-base font-medium text-gray-900 flex items-center">
                       <UserCheck className="h-5 w-5 mr-2 text-blue-600" />
@@ -1035,14 +1213,14 @@ export default function LoanVerifier() {
                           : 'Address not available'}
                       </p>
                     </div>
-                  </div>
+                  </div> */}
                   
                   {/* Second Guarantor Documents */}
-                  <div className="mt-6">
+                  {/* <div className="mt-6">
                     <h4 className="text-sm font-medium text-gray-700 mb-3">Second Guarantor Documents</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"> */}
                       {/* Second Guarantor Photo */}
-                      <div className="space-y-2">
+                      {/* <div className="space-y-2">
                         <h5 className="text-xs font-medium text-gray-500">Guarantor Photo</h5>
                         <div className="h-24 bg-gray-50 rounded border flex items-center justify-center">
                           {selectedLoan.guarantor2Photo ? (
@@ -1055,10 +1233,10 @@ export default function LoanVerifier() {
                             <span className="text-gray-400 text-xs">No Image</span>
                           )}
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* Second Guarantor Aadhar Front */}
-                      <div className="space-y-2">
+                      {/* <div className="space-y-2">
                         <h5 className="text-xs font-medium text-gray-500">Aadhar Front</h5>
                         <div className="h-24 bg-gray-50 rounded border flex items-center justify-center">
                           {selectedLoan.guarantor2AadharFront ? (
@@ -1071,10 +1249,10 @@ export default function LoanVerifier() {
                             <span className="text-gray-400 text-xs">No Image</span>
                           )}
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* Second Guarantor Aadhar Back */}
-                      <div className="space-y-2">
+                      {/* <div className="space-y-2">
                         <h5 className="text-xs font-medium text-gray-500">Aadhar Back</h5>
                         <div className="h-24 bg-gray-50 rounded border flex items-center justify-center">
                           {selectedLoan.guarantor2AadharBack ? (
@@ -1087,10 +1265,10 @@ export default function LoanVerifier() {
                             <span className="text-gray-400 text-xs">No Image</span>
                           )}
                         </div>
-                      </div>
+                      </div> */}
 
                       {/* Second Guarantor PAN Card */}
-                      <div className="space-y-2">
+                      {/* <div className="space-y-2">
                         <h5 className="text-xs font-medium text-gray-500">PAN Card</h5>
                         <div className="h-24 bg-gray-50 rounded border flex items-center justify-center">
                           {selectedLoan.guarantor2PanFront ? (
@@ -1106,9 +1284,10 @@ export default function LoanVerifier() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </div> */}
               </div>
-            </div>
+             </div>
+             
             <div className="px-6 py-4 border-t border-gray-200">
               <div className="flex justify-end space-x-3">
                 <button
@@ -1120,7 +1299,7 @@ export default function LoanVerifier() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateLoanStatus(selectedLoan.id, 'Pending')}
+                  onClick={() => handleOpenCommentModal('pending')}
                   className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-yellow-500 hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
                 >
                   <AlertCircle className="h-4 w-4 mr-1" />
@@ -1128,7 +1307,7 @@ export default function LoanVerifier() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateLoanStatus(selectedLoan.id, 'Rejected')}
+                  onClick={() => handleOpenCommentModal('reject')}
                   className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded shadow-sm text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
                 >
                   <X className="h-4 w-4 mr-1" />
@@ -1143,6 +1322,55 @@ export default function LoanVerifier() {
                   Verify
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {/* Comment Modal for Reject/Pending */}
+      {showCommentModal && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 flex items-center justify-center">
+          <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900">
+                {commentAction === 'reject' ? 'Rejection Reason' : 'Mark as Pending Reason'}
+              </h3>
+            </div>
+            <div className="px-6 py-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Please provide a reason for {commentAction === 'reject' ? 'rejecting' : 'marking as pending'} this loan application:
+              </label>
+              <textarea
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={4}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder={`Enter ${commentAction === 'reject' ? 'rejection' : 'pending'} reason...`}
+              />
+            </div>
+            <div className="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCommentModal(false);
+                  setComment('');
+                  setCommentAction('');
+                }}
+                className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitComment}
+                className={`inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                  commentAction === 'reject' 
+                    ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500' 
+                    : 'bg-yellow-500 hover:bg-yellow-600 focus:ring-yellow-500'
+                }`}
+              >
+                Submit
+              </button>
             </div>
           </div>
         </div>
